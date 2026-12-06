@@ -1,0 +1,2231 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Zestwell Café — 3D Menu & Management POS</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&family=Oswald:wght@500;600&display=swap" rel="stylesheet" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"
+      }
+    }
+  </script>
+  <style>
+    :root {
+      --wall: #FFF9EC;
+      --floor: #F8E7D2;
+      --ink: #3A3550;
+      --ink-60: rgba(58, 53, 80, 0.6);
+      --ink-35: rgba(58, 53, 80, 0.35);
+      --ink-15: rgba(58, 53, 80, 0.15);
+      --lemon: #FBE46D;
+      --blush: #F7D2D1;
+      --chip-on: #FCEB93;
+      --drawer: #F9E3DF;
+      --page: #FFF9EF;
+      --sage: #D4EDDA;
+      --sage-ink: #1E4620;
+      --u: min(calc(100vw / 1440), calc(100vh / 900));
+      --w: calc(100vw / 1440);
+      --font-display: "Oswald", "Arial Narrow", sans-serif;
+      --font-serif: "Newsreader", Georgia, serif;
+      --font-mono: "DM Mono", ui-monospace, monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--wall);
+      color: var(--ink);
+      font-family: var(--font-serif);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    button {
+      background: none;
+      border: none;
+      color: inherit;
+      font: inherit;
+      cursor: pointer;
+    }
+
+    a {
+      color: inherit;
+      text-decoration: none;
+    }
+
+    /* NAV */
+    header.nav {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: calc(58 * var(--u));
+      min-height: 48px;
+      display: flex;
+      align-items: center;
+      padding: 0 calc(27 * var(--u));
+      z-index: 30;
+      transition: background 0.3s ease, border-color 0.3s ease;
+      border-bottom: 1px solid transparent;
+    }
+
+    header.nav.solid {
+      background: var(--page);
+      border-bottom-color: var(--ink-15);
+    }
+
+    .logo {
+      font-family: var(--font-serif);
+      font-weight: 500;
+      font-size: calc(21 * var(--u));
+      letter-spacing: -0.01em;
+      margin-right: calc(36 * var(--u));
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: calc(22 * var(--u));
+    }
+
+    .nav-links button {
+      font-family: var(--font-serif);
+      font-size: max(12px, calc(13.5 * var(--u)));
+      min-height: 24px;
+      opacity: 0.85;
+      transition: opacity 0.2s;
+    }
+
+    .nav-links button:hover,
+    .nav-links button.active {
+      opacity: 1;
+      text-decoration: underline;
+      text-underline-offset: 4px;
+    }
+
+    .nav-right {
+      margin-left: auto;
+      display: flex;
+      align-items: center;
+      gap: calc(12 * var(--u));
+    }
+
+    .table-select-pill {
+      height: calc(28 * var(--u));
+      min-height: 26px;
+      border: 1px solid var(--ink-35);
+      border-radius: 99px;
+      padding: 0 calc(12 * var(--u));
+      font-family: var(--font-mono);
+      font-size: max(11px, calc(10.5 * var(--u)));
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(255, 249, 236, 0.75);
+    }
+
+    .table-select-pill select {
+      background: transparent;
+      border: none;
+      font-family: var(--font-mono);
+      font-size: inherit;
+      color: var(--ink);
+      outline: none;
+      cursor: pointer;
+    }
+
+    .search-pill {
+      width: calc(159 * var(--u));
+      height: calc(28 * var(--u));
+      min-height: 26px;
+      border: 1px solid var(--ink-35);
+      border-radius: 99px;
+      padding: 0 calc(6 * var(--u)) 0 calc(11 * var(--u));
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: max(11px, calc(12 * var(--u)));
+      color: var(--ink-60);
+    }
+
+    .search-pill input {
+      width: 100%;
+      border: none;
+      background: transparent;
+      font-family: var(--font-serif);
+      font-size: inherit;
+      color: var(--ink);
+      outline: none;
+    }
+
+    .kbd {
+      font-family: var(--font-mono);
+      font-size: max(10px, calc(9 * var(--u)));
+      border: 1px solid var(--ink-15);
+      border-radius: 4px;
+      padding: 1px 4px;
+      color: var(--ink-35);
+    }
+
+    .icon-btn {
+      width: max(28px, calc(28 * var(--u)));
+      height: max(28px, calc(28 * var(--u)));
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      border-radius: 50%;
+      transition: background 0.2s;
+    }
+
+    .icon-btn:hover {
+      background: rgba(58, 53, 80, 0.08);
+    }
+
+    .badge {
+      position: absolute;
+      top: -2px;
+      right: -2px;
+      min-width: 16px;
+      height: 16px;
+      border-radius: 99px;
+      background: var(--ink);
+      color: var(--wall);
+      font-family: var(--font-mono);
+      font-size: 10px;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 0 4px;
+    }
+
+    .badge.show {
+      display: flex;
+    }
+
+    /* 3D GALLERY */
+    main#gallery {
+      position: fixed;
+      inset: 0;
+      touch-action: none;
+      cursor: grab;
+    }
+
+    main#gallery.grabbing {
+      cursor: grabbing;
+    }
+
+    main#gallery.pointer {
+      cursor: pointer;
+    }
+
+    #canvas-wrap,
+    #canvas-wrap canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    #veil {
+      position: fixed;
+      inset: 0;
+      background: var(--wall);
+      pointer-events: none;
+      z-index: 25;
+      transition: opacity 0.9s ease-out;
+    }
+
+    /* GALLERY OVERLAY UI */
+    .gui {
+      position: fixed;
+      inset: 0;
+      z-index: 20;
+      pointer-events: none;
+      transition: opacity 0.3s ease, visibility 0.3s ease;
+    }
+
+    .gui.hidden {
+      opacity: 0;
+      visibility: hidden;
+    }
+
+    .gui > * {
+      pointer-events: auto;
+    }
+
+    .arrows {
+      position: absolute;
+      left: calc(27 * var(--u));
+      top: calc(262 * var(--u));
+      display: flex;
+      flex-direction: column;
+      gap: calc(10 * var(--u));
+    }
+
+    .arrow-circle {
+      width: max(36px, calc(50 * var(--u)));
+      height: max(36px, calc(50 * var(--u)));
+      border-radius: 50%;
+      border: 1.5px solid var(--ink);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: calc(18 * var(--u));
+      background: rgba(255, 249, 236, 0.65);
+      backdrop-filter: blur(4px);
+      transition: background 0.25s, color 0.25s;
+    }
+
+    .arrow-circle:hover {
+      background: var(--ink);
+      color: var(--wall);
+    }
+
+    .hint {
+      position: absolute;
+      right: calc(27 * var(--u));
+      bottom: calc(229 * var(--u));
+      text-align: right;
+      font-family: var(--font-mono);
+      font-size: max(11px, calc(10 * var(--u)));
+      letter-spacing: 0.12em;
+      line-height: 1.65;
+      text-transform: uppercase;
+    }
+
+    .toggle-pill {
+      position: absolute;
+      right: calc(29 * var(--u));
+      bottom: calc(174 * var(--u));
+      border: 1px solid var(--ink-35);
+      border-radius: 99px;
+      padding: 2px;
+      display: flex;
+      gap: 2px;
+      background: rgba(255, 249, 236, 0.85);
+      backdrop-filter: blur(6px);
+    }
+
+    .toggle-pill button {
+      font-family: var(--font-mono);
+      font-size: max(11px, calc(9.5 * var(--u)));
+      letter-spacing: 0.12em;
+      height: max(24px, calc(24 * var(--u)));
+      padding: 0 calc(13 * var(--u));
+      border-radius: 99px;
+      transition: background 0.2s, color 0.2s;
+    }
+
+    .toggle-pill button.active {
+      background: var(--ink);
+      color: var(--wall);
+    }
+
+    .caption-block {
+      position: absolute;
+      left: calc(25 * var(--u));
+      bottom: calc(30 * var(--u));
+    }
+
+    .mask {
+      overflow: hidden;
+      display: block;
+    }
+
+    .kicker {
+      font-family: var(--font-mono);
+      font-size: max(11px, calc(11.5 * var(--u)));
+      letter-spacing: 0.14em;
+      margin: 0 0 calc(10 * var(--u)) calc(3 * var(--u));
+    }
+
+    .headline-row {
+      position: relative;
+      display: flex;
+      align-items: flex-end;
+    }
+
+    .headline-row h1 {
+      font-family: var(--font-display);
+      font-weight: 600;
+      font-size: calc(156 * var(--u));
+      line-height: 0.82;
+      letter-spacing: 0.005em;
+      white-space: nowrap;
+      transform: scaleX(0.855);
+      transform-origin: bottom left;
+      text-transform: uppercase;
+    }
+
+    .cta-link {
+      position: absolute;
+      left: calc(910 * var(--u));
+      bottom: 0;
+      font-family: var(--font-mono);
+      font-size: max(11px, calc(11 * var(--u)));
+      letter-spacing: 0.12em;
+      border-bottom: 1px solid var(--ink);
+      padding-bottom: 2px;
+      margin-bottom: calc(9 * var(--u));
+      min-height: 24px;
+      display: inline-flex;
+      align-items: center;
+      white-space: nowrap;
+    }
+
+    /* HOVER PILL */
+    #hover-pill {
+      position: fixed;
+      background: #1e1b2b;
+      color: #fff;
+      font-family: var(--font-mono);
+      font-size: max(11px, calc(10 * var(--u)));
+      letter-spacing: 0.14em;
+      padding: calc(7 * var(--u)) calc(13 * var(--u));
+      border-radius: 99px;
+      pointer-events: none;
+      z-index: 28;
+      opacity: 0;
+      transform: translate(-50%, -50%);
+      transition: opacity 0.12s ease;
+      white-space: nowrap;
+    }
+
+    /* ITEM DETAIL PAGE */
+    section#page {
+      position: fixed;
+      inset: 0;
+      z-index: 15;
+      background: var(--page);
+      overflow-y: auto;
+      opacity: 0;
+      visibility: hidden;
+      transition: opacity 0.3s ease, visibility 0.3s ease;
+    }
+
+    section#page.open {
+      opacity: 1;
+      visibility: visible;
+    }
+
+    .page-grid {
+      padding-top: calc(96 * var(--w));
+      display: grid;
+      grid-template-columns: calc(712 * var(--w)) calc(638 * var(--w));
+      min-height: 100vh;
+    }
+
+    .page-left-sticky {
+      position: sticky;
+      top: calc(96 * var(--w));
+      padding-left: calc(184 * var(--w));
+      width: calc(544 * var(--w));
+      align-self: start;
+    }
+
+    .item-frame-box {
+      width: calc(360 * var(--w));
+      aspect-ratio: 3 / 4.08;
+      box-shadow: 0 0 0 calc(10 * var(--w)) #F6EAD8, 0 calc(2 * var(--w)) calc(10 * var(--w)) calc(10 * var(--w)) rgba(58, 53, 80, 0.06);
+      background-repeat: no-repeat;
+      transition: opacity 0.15s ease;
+    }
+
+    .item-meta-row {
+      width: calc(360 * var(--w));
+      margin-top: calc(34 * var(--w));
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-family: var(--font-mono);
+      font-size: max(11px, calc(11 * var(--w)));
+      color: var(--ink-60);
+    }
+
+    .page-right {
+      padding-bottom: calc(60 * var(--w));
+    }
+
+    .detail-fade {
+      transition: opacity 0.2s ease;
+    }
+
+    .item-title {
+      font-family: var(--font-display);
+      font-weight: 600;
+      font-size: calc(46 * var(--w));
+      text-transform: uppercase;
+      line-height: 1;
+    }
+
+    .item-sub {
+      font-family: var(--font-serif);
+      font-style: italic;
+      font-size: calc(19 * var(--w));
+      margin-top: calc(6 * var(--w));
+    }
+
+    .item-desc {
+      font-size: max(13px, calc(14.5 * var(--w)));
+      line-height: 1.55;
+      color: var(--ink-60);
+      max-width: calc(560 * var(--w));
+      margin-top: calc(14 * var(--w));
+    }
+
+    .item-price {
+      font-family: var(--font-mono);
+      font-size: max(14px, calc(15 * var(--w)));
+      margin-top: calc(18 * var(--w));
+    }
+
+    .item-tax {
+      font-family: var(--font-mono);
+      font-size: max(11px, calc(10 * var(--w)));
+      color: var(--ink-60);
+      margin-top: calc(18 * var(--w));
+    }
+
+    .opt-group {
+      margin-top: calc(21 * var(--w));
+    }
+
+    .opt-label {
+      font-family: var(--font-mono);
+      font-size: max(11px, calc(10 * var(--w)));
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      margin-bottom: calc(8 * var(--w));
+    }
+
+    .opt-label span {
+      color: var(--ink-60);
+      margin-left: 6px;
+      text-transform: none;
+    }
+
+    .chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: calc(12 * var(--w));
+    }
+
+    .chip {
+      font-family: var(--font-mono);
+      font-size: max(11px, calc(10.5 * var(--w)));
+      height: max(30px, calc(32 * var(--w)));
+      padding: 0 calc(14 * var(--w));
+      border: 1px solid var(--ink-35);
+      display: inline-flex;
+      align-items: center;
+      transition: background 0.15s, border-color 0.15s;
+    }
+
+    .chip.selected {
+      background: var(--chip-on);
+      border-color: var(--ink);
+    }
+
+    .thumb-chips {
+      display: flex;
+      gap: calc(12 * var(--w));
+    }
+
+    .thumb-chip {
+      width: calc(126 * var(--w));
+      min-width: 96px;
+      height: calc(122 * var(--w));
+      border: 1px solid var(--ink-15);
+      background: rgba(255, 255, 255, 0.45);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      font-family: var(--font-mono);
+      font-size: max(11px, calc(10 * var(--w)));
+      transition: background 0.15s, border-color 0.15s;
+    }
+
+    .thumb-chip.selected {
+      background: var(--chip-on);
+      border-color: var(--ink);
+    }
+
+    .mini-swatch {
+      width: calc(36 * var(--w));
+      min-width: 28px;
+      aspect-ratio: 3 / 4;
+      background-repeat: no-repeat;
+    }
+
+    .buy-row {
+      margin-top: calc(36 * var(--w));
+      display: flex;
+      gap: calc(22 * var(--w));
+    }
+
+    .qty-stepper {
+      width: calc(104 * var(--w));
+      min-width: 92px;
+      height: calc(50 * var(--w));
+      min-height: 44px;
+      border: 1px solid var(--ink-35);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 12px;
+      font-family: var(--font-mono);
+      font-size: max(13px, calc(13 * var(--w)));
+    }
+
+    .qty-stepper button {
+      min-width: 24px;
+      min-height: 24px;
+    }
+
+    .add-btn {
+      flex: 1;
+      height: calc(50 * var(--w));
+      min-height: 44px;
+      background: var(--ink);
+      color: var(--wall);
+      font-family: var(--font-display);
+      font-weight: 500;
+      font-size: max(14px, calc(16 * var(--w)));
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      transition: background 0.2s;
+    }
+
+    .add-btn:hover {
+      background: #2a2640;
+    }
+
+    .accordion {
+      margin-top: calc(34 * var(--w));
+      border-top: 1px solid var(--ink-35);
+    }
+
+    .acc-item {
+      border-bottom: 1px solid var(--ink-35);
+    }
+
+    .acc-head {
+      width: 100%;
+      min-height: max(36px, calc(42 * var(--w)));
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: max(14px, calc(15 * var(--w)));
+    }
+
+    .acc-plus {
+      font-family: var(--font-mono);
+      transition: transform 0.25s ease;
+    }
+
+    .acc-item.open .acc-plus {
+      transform: rotate(45deg);
+    }
+
+    .acc-body {
+      max-height: 0;
+      overflow: hidden;
+      font-size: max(13px, calc(13.5 * var(--w)));
+      line-height: 1.55;
+      color: var(--ink-60);
+      transition: max-height 0.3s ease, padding 0.3s ease;
+    }
+
+    .acc-item.open .acc-body {
+      max-height: 140px;
+      padding-bottom: 14px;
+    }
+
+    /* COLLECTION BAND */
+    .collection-band {
+      margin-top: calc(64 * var(--w));
+      background: #FBF3E4;
+      padding: calc(36 * var(--w)) calc(48 * var(--w)) calc(80 * var(--w));
+    }
+
+    .collection-band h2 {
+      font-family: var(--font-display);
+      font-weight: 600;
+      font-size: calc(38 * var(--w));
+      margin-bottom: calc(28 * var(--w));
+    }
+
+    .cards-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: calc(48 * var(--w));
+    }
+
+    .menu-card {
+      cursor: pointer;
+    }
+
+    .menu-card-img {
+      width: 100%;
+      aspect-ratio: 3 / 4;
+      box-shadow: 0 0 0 calc(7 * var(--w)) #F6EAD8;
+      background-repeat: no-repeat;
+      transition: transform 0.35s cubic-bezier(0.2, 0.7, 0.2, 1);
+    }
+
+    .menu-card:hover .menu-card-img {
+      transform: translateY(calc(-4 * var(--w)));
+    }
+
+    .menu-card-title {
+      font-weight: 500;
+      font-size: max(14px, calc(15 * var(--w)));
+      margin-top: calc(14 * var(--w));
+    }
+
+    .menu-card-sub {
+      font-style: italic;
+      font-size: max(13px, calc(13.5 * var(--w)));
+      color: var(--ink-60);
+    }
+
+    .menu-card-price {
+      font-family: var(--font-mono);
+      font-size: max(11px, calc(11.5 * var(--w)));
+      margin-top: 4px;
+    }
+
+    /* LIST VIEW (FULL MENU) */
+    section#list {
+      position: fixed;
+      inset: 0;
+      z-index: 14;
+      background: var(--page);
+      overflow-y: auto;
+      padding: calc(104 * var(--w)) calc(48 * var(--w)) calc(80 * var(--w));
+      opacity: 0;
+      visibility: hidden;
+      transition: opacity 0.3s ease, visibility 0.3s ease;
+    }
+
+    section#list.open {
+      opacity: 1;
+      visibility: visible;
+    }
+
+    .list-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: calc(32 * var(--w));
+    }
+
+    .list-header h2 {
+      font-family: var(--font-display);
+      font-weight: 600;
+      font-size: max(28px, calc(38 * var(--w)));
+    }
+
+    .filter-tabs {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .list-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      gap: calc(42 * var(--w)) calc(32 * var(--w));
+    }
+
+    /* MANAGER / POS OPS VIEW */
+    section#ops {
+      position: fixed;
+      inset: 0;
+      z-index: 16;
+      background: var(--page);
+      overflow-y: auto;
+      padding: calc(96 * var(--w)) calc(48 * var(--w)) calc(80 * var(--w));
+      opacity: 0;
+      visibility: hidden;
+      transition: opacity 0.3s ease, visibility 0.3s ease;
+    }
+
+    section#ops.open {
+      opacity: 1;
+      visibility: visible;
+    }
+
+    .ops-kpi-row {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 18px;
+      margin: 24px 0 36px;
+    }
+
+    .kpi-box {
+      background: #FBF3E4;
+      border: 1px solid var(--ink-15);
+      padding: 20px;
+    }
+
+    .kpi-box .kpi-label {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--ink-60);
+    }
+
+    .kpi-box .kpi-val {
+      font-family: var(--font-display);
+      font-size: 34px;
+      font-weight: 600;
+      margin-top: 6px;
+    }
+
+    .ops-columns {
+      display: grid;
+      grid-template-columns: 1.2fr 1fr;
+      gap: 32px;
+    }
+
+    .ops-panel {
+      background: #FFFDF8;
+      border: 1px solid var(--ink-35);
+      padding: 24px;
+    }
+
+    .ops-panel h3 {
+      font-family: var(--font-display);
+      font-size: 22px;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      margin-bottom: 16px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--ink-15);
+    }
+
+    .table-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(135px, 1fr));
+      gap: 12px;
+    }
+
+    .table-tile {
+      border: 1px solid var(--ink-35);
+      padding: 14px;
+      text-align: left;
+      transition: transform 0.15s;
+    }
+
+    .table-tile:hover {
+      transform: translateY(-2px);
+    }
+
+    .table-tile.occupied {
+      background: var(--chip-on);
+      border-color: var(--ink);
+    }
+
+    .table-tile.free {
+      background: var(--sage);
+      color: var(--sage-ink);
+    }
+
+    .ticket-card {
+      border: 1px solid var(--ink-35);
+      background: var(--wall);
+      padding: 14px 16px;
+      margin-bottom: 12px;
+    }
+
+    .ticket-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      margin-bottom: 8px;
+    }
+
+    .status-pill {
+      padding: 2px 8px;
+      border-radius: 99px;
+      font-size: 10px;
+      text-transform: uppercase;
+      background: var(--chip-on);
+      border: 1px solid var(--ink);
+    }
+
+    .status-pill.ready {
+      background: var(--sage);
+      color: var(--sage-ink);
+      border-color: var(--sage-ink);
+    }
+
+    /* ORDER TRAY DRAWER */
+    aside.drawer {
+      position: fixed;
+      top: 0;
+      right: 0;
+      bottom: 0;
+      width: min(88vw, max(340px, calc(387 * var(--w))));
+      z-index: 40;
+      background: var(--drawer);
+      padding: 28px 28px 28px 32px;
+      display: flex;
+      flex-direction: column;
+      transform: translateX(101%);
+      transition: transform 0.45s cubic-bezier(0.1, 0.85, 0.2, 1);
+      border-left: 1px solid var(--ink-15);
+    }
+
+    aside.drawer.open {
+      transform: translateX(0);
+    }
+
+    .drawer-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-bottom: 18px;
+      border-bottom: 1px solid var(--ink-15);
+    }
+
+    .drawer-head h2 {
+      font-family: var(--font-display);
+      font-weight: 600;
+      font-size: 26px;
+      text-transform: uppercase;
+    }
+
+    .drawer-items {
+      flex: 1;
+      overflow-y: auto;
+      padding: 16px 0;
+    }
+
+    .bag-row {
+      display: flex;
+      gap: 14px;
+      padding: 14px 0;
+      border-bottom: 1px solid var(--ink-15);
+      animation: fadeRise 0.35s ease forwards;
+    }
+
+    @keyframes fadeRise {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .bag-thumb {
+      width: 64px;
+      aspect-ratio: 3 / 4;
+      flex-shrink: 0;
+      background-repeat: no-repeat;
+      box-shadow: 0 0 0 3px #F6EAD8;
+    }
+
+    .bag-info {
+      flex: 1;
+    }
+
+    .bag-controls {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-top: 8px;
+      font-family: var(--font-mono);
+      font-size: 12px;
+    }
+
+    .drawer-foot {
+      border-top: 1px solid var(--ink-35);
+      padding-top: 16px;
+    }
+
+    .subtotal-row {
+      display: flex;
+      justify-content: space-between;
+      font-family: var(--font-mono);
+      font-size: 14px;
+      margin-bottom: 14px;
+    }
+
+    .checkout-btn {
+      width: 100%;
+      height: 50px;
+      background: var(--ink);
+      color: var(--wall);
+      font-family: var(--font-display);
+      font-weight: 500;
+      font-size: 17px;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+    }
+
+    .checkout-btn:hover {
+      background: #2a2640;
+    }
+
+    /* TOAST */
+    #toast {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      background: var(--ink);
+      color: var(--wall);
+      font-family: var(--font-mono);
+      font-size: 12px;
+      padding: 10px 18px;
+      border-radius: 99px;
+      z-index: 60;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s, transform 0.25s;
+    }
+
+    #toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* SMALL SCREEN */
+    @media (max-width: 819px), (orientation: portrait) and (max-width: 1100px), (orientation: landscape) and (max-height: 500px) {
+      :root {
+        --u: 1px;
+        --w: 1px;
+      }
+
+      header.nav {
+        height: 52px;
+        padding: 0 16px;
+      }
+
+      .logo {
+        font-size: 19px;
+        margin-right: 12px;
+      }
+
+      .search-pill {
+        display: none;
+      }
+
+      .hint {
+        top: 62px;
+        bottom: auto;
+        left: 16px;
+        right: 16px;
+        text-align: left;
+      }
+
+      .caption-block {
+        left: 14px;
+        bottom: 100px;
+      }
+
+      .headline-row {
+        flex-direction: column;
+        align-items: flex-start;
+      }
+
+      .headline-row h1 {
+        font-size: min(19vw, 15vh);
+        white-space: normal;
+        line-height: 0.86;
+      }
+
+      .cta-link {
+        position: static;
+        margin-top: 12px;
+      }
+
+      .arrows {
+        top: auto;
+        bottom: 24px;
+        left: 16px;
+        flex-direction: row;
+      }
+
+      .toggle-pill {
+        right: 16px;
+        bottom: 30px;
+      }
+
+      .page-grid {
+        grid-template-columns: 1fr;
+        padding: 68px 20px 40px;
+      }
+
+      .page-left-sticky {
+        position: static;
+        padding-left: 0;
+        width: 100%;
+        margin-bottom: 28px;
+      }
+
+      .item-frame-box,
+      .item-meta-row {
+        width: 100%;
+        max-width: 400px;
+      }
+
+      .cards-grid {
+        grid-template-columns: repeat(2, 1fr);
+        gap: 20px;
+      }
+
+      .ops-columns {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- TOP NAVIGATION -->
+  <header class="nav" id="topnav">
+    <button class="logo" id="logoBtn">Zestwell Café</button>
+    <nav class="nav-links">
+      <button id="navGallery" class="active">3D Gallery</button>
+      <button id="navMenu">Full Menu</button>
+      <button id="navOps">Kitchen &amp; POS</button>
+    </nav>
+    <div class="nav-right">
+      <div class="table-select-pill" title="Active Dining Table">
+        <span>TBL:</span>
+        <select id="tableSelector">
+          <option value="Table 01">Table 01</option>
+          <option value="Table 02">Table 02</option>
+          <option value="Table 03">Table 03</option>
+          <option value="Table 04">Table 04</option>
+          <option value="Patio 05">Patio 05</option>
+          <option value="Takeaway">Takeaway</option>
+        </select>
+      </div>
+      <div class="search-pill">
+        <input type="text" id="searchInput" placeholder="Search menu…" />
+        <span class="kbd">⌘K</span>
+      </div>
+      <button class="icon-btn" id="openBagBtn" aria-label="Open Order Tray" title="Order Tray">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+          <path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"></path>
+          <line x1="3" y1="6" x2="21" y2="6"></line>
+          <path d="M16 10a4 4 0 0 1-8 0"></path>
+        </svg>
+        <span class="badge" id="bagBadge">0</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- 3D CURVED GALLERY CORRIDOR -->
+  <main id="gallery">
+    <div id="canvas-wrap"></div>
+  </main>
+  <div id="veil"></div>
+
+  <!-- GALLERY HUD OVERLAY -->
+  <div class="gui" id="gui">
+    <div class="arrows">
+      <button class="arrow-circle" id="prevBtn" aria-label="Previous Dish">←</button>
+      <button class="arrow-circle" id="nextBtn" aria-label="Next Dish">→</button>
+    </div>
+
+    <div class="hint" id="hintText">
+      <span class="mask"><span id="hintLine1">Scroll or drag to walk the café</span></span>
+      <span class="mask"><span id="hintLine2">Click any specialty to inspect &amp; order</span></span>
+    </div>
+
+    <div class="toggle-pill">
+      <button id="toggleGallery" class="active">3D WALK</button>
+      <button id="toggleList">MENU</button>
+      <button id="toggleOps">POS OPS</button>
+    </div>
+
+    <div class="caption-block">
+      <span class="mask"><p class="kicker">CITRUS SEASON ROASTERY &amp; PATISSERIE</p></span>
+      <div class="headline-row">
+        <span class="mask"><h1>ZESTWELL CAFÉ</h1></span>
+        <button class="cta-link" id="enterMenuBtn">BROWSE FULL MENU →</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- FLOATING CURSOR PILL -->
+  <div id="hover-pill">CUSTOMIZE &amp; ORDER</div>
+
+  <!-- DISH CUSTOMIZATION & ORDER PAGE -->
+  <section id="page">
+    <div class="page-grid">
+      <div class="page-left-sticky">
+        <div class="item-frame-box" id="detailArt"></div>
+        <div class="item-meta-row">
+          <span id="detailPrep">Prep: 6 mins</span>
+          <span id="detailCalories">310 kcal · Freshly Made</span>
+          <button id="backToGalleryLink" style="text-decoration: underline;">← Back to 3D</button>
+        </div>
+      </div>
+
+      <div class="page-right detail-fade" id="detailContent">
+        <h2 class="item-title" id="detailTitle">YUZU HONEY TART</h2>
+        <p class="item-sub" id="detailSub">Chef Tova Lindqvist · House Signature</p>
+        <p class="item-desc" id="detailDesc"></p>
+        <p class="item-price" id="detailPrice">$ 6.50</p>
+        <p class="item-tax">Table service &amp; takeaway ready. Taxes included.</p>
+
+        <div class="opt-group">
+          <p class="opt-label">Temperature / Prep <span id="optTempVal">Chilled</span></p>
+          <div class="chips" id="optTempChips"></div>
+        </div>
+
+        <div class="opt-group">
+          <p class="opt-label">Portion Size <span id="optSizeVal">Regular</span></p>
+          <div class="chips" id="optSizeChips"></div>
+        </div>
+
+        <div class="opt-group">
+          <p class="opt-label">Dietary / Sweetness <span id="optSweetVal">Standard</span></p>
+          <div class="chips" id="optSweetChips"></div>
+        </div>
+
+        <div class="opt-group">
+          <p class="opt-label">Serving Style <span id="optServeVal">Dine-In Ceramic</span></p>
+          <div class="thumb-chips" id="optServeChips"></div>
+        </div>
+
+        <div class="buy-row">
+          <div class="qty-stepper">
+            <button id="qtyMinus">−</button>
+            <span id="qtyVal">1</span>
+            <button id="qtyPlus">+</button>
+          </div>
+          <button class="add-btn" id="addToTrayBtn">ADD TO TABLE ORDER</button>
+        </div>
+
+        <div class="accordion">
+          <div class="acc-item open">
+            <button class="acc-head"><span>Ingredients &amp; Allergens</span><span class="acc-plus">+</span></button>
+            <div class="acc-body">Crafted daily using cold-pressed orchard citrus, organic single-origin espresso beans, cultured butter, and raw wildflower honey. Contains gluten and dairy; oat milk substitute available.</div>
+          </div>
+          <div class="acc-item">
+            <button class="acc-head"><span>Barista Pairing Note</span><span class="acc-plus">+</span></button>
+            <div class="acc-body">Pairs best with our washed Ethiopian pour-over or sparkling blood-orange tonic for bright floral acidity.</div>
+          </div>
+          <div class="acc-item">
+            <button class="acc-head"><span>Kitchen &amp; Table Routing</span><span class="acc-plus">+</span></button>
+            <div class="acc-body">Orders route directly to the Barista &amp; Pastry KDS ticket queue with live table status updates.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="collection-band">
+      <h2>PAIR WITH YOUR ORDER</h2>
+      <div class="cards-grid" id="relatedGrid"></div>
+    </div>
+  </section>
+
+  <!-- FULL MENU LIST VIEW -->
+  <section id="list">
+    <div class="list-header">
+      <h2>CITRUS SEASON — FULL CAFÉ MENU</h2>
+      <div class="filter-tabs" id="categoryFilters">
+        <button class="chip selected" data-cat="All">All (9)</button>
+        <button class="chip" data-cat="Pastry">Pastries</button>
+        <button class="chip" data-cat="Coffee">Espresso &amp; Tea</button>
+        <button class="chip" data-cat="Brunch">All-Day Brunch</button>
+      </div>
+    </div>
+    <div class="list-grid" id="allMenuGrid"></div>
+  </section>
+
+  <!-- CAFÉ MANAGEMENT & KITCHEN POS VIEW -->
+  <section id="ops">
+    <div class="list-header">
+      <h2>CAFÉ FLOOR &amp; KITCHEN MANAGEMENT SYSTEM</h2>
+      <button class="chip selected" id="seedDemoOrderBtn">+ Simulate Walk-In Order</button>
+    </div>
+
+    <div class="ops-kpi-row">
+      <div class="kpi-box">
+        <div class="kpi-label">Today's Revenue</div>
+        <div class="kpi-val" id="kpiRevenue">$184.50</div>
+      </div>
+      <div class="kpi-box">
+        <div class="kpi-label">Active Kitchen Tickets</div>
+        <div class="kpi-val" id="kpiActive">2</div>
+      </div>
+      <div class="kpi-box">
+        <div class="kpi-label">Occupied Tables</div>
+        <div class="kpi-val" id="kpiTables">2 / 6</div>
+      </div>
+      <div class="kpi-box">
+        <div class="kpi-label">Avg Prep Speed</div>
+        <div class="kpi-val">5m 40s</div>
+      </div>
+    </div>
+
+    <div class="ops-columns">
+      <div class="ops-panel">
+        <h3>Live Kitchen &amp; Barista Ticket Queue (KDS)</h3>
+        <div id="kdsQueue"></div>
+      </div>
+
+      <div class="ops-panel">
+        <h3>Floor Table Status (Click to Assign)</h3>
+        <div class="table-grid" id="floorTables"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- RIGHT SLIDE-OVER ORDER TRAY DRAWER -->
+  <aside class="drawer" id="drawer">
+    <div class="drawer-head">
+      <h2 id="drawerTitle">TABLE 01 ORDER</h2>
+      <button id="closeDrawerBtn" style="font-size: 24px; min-width: 32px; min-height: 32px;">×</button>
+    </div>
+    <div class="drawer-items" id="drawerItems"></div>
+    <div class="drawer-foot">
+      <div class="subtotal-row">
+        <span>Order Subtotal</span>
+        <span id="bagSubtotal">$0.00</span>
+      </div>
+      <button class="checkout-btn" id="sendToKitchenBtn">SEND TO KITCHEN →</button>
+    </div>
+  </aside>
+
+  <div id="toast">Order sent to Kitchen KDS!</div>
+
+  <script type="module">
+    import * as THREE from "three";
+
+    // 1. EXACT PROXY ASSET & PIXEL CROP SYSTEM
+    const SHEET_URL = "https://images.higgs.ai/?default=1&output=webp&url=https%3A%2F%2Fd8j0ntlcm91z4.cloudfront.net%2Fuser_38xzZboKViGWJOttwIXH07lWA1P%2Fhf_20261120_071134_02d2d6ba-ed91-4c3f-87c4-1354b61b5882.png&w=1744&q=85";
+    const COLS = [[0, 575], [585, 1158], [1168, 1743]];
+    const ROWS = [[0, 769], [779, 1545], [1555, 2335]];
+
+    function getCrop(i) {
+      const col = COLS[i % 3];
+      const row = ROWS[Math.floor(i / 3)];
+      return {
+        x: col[0] + 6,
+        y: row[0] + 6,
+        w: col[1] - col[0] - 12,
+        h: row[1] - row[0] - 12
+      };
+    }
+
+    // 2. NINE CAFÉ SPECIALTIES MAPPED TO THE 9 ARTWORK CELLS
+    const MENU_ITEMS = [
+      { id: 0, title: "Amalfi Lemon Tart", sub: "Pastry · House Signature", cat: "Pastry", price: 6.50, prep: "4 mins", cal: "320 kcal", desc: "A crisp butter-shortcrust tart filled with bright orchard lemon curd, whipped mascarpone, and candied peel." },
+      { id: 1, title: "Seville Orange Brioche", sub: "Pastry · Morning Bake", cat: "Pastry", price: 5.50, prep: "3 mins", cal: "290 kcal", desc: "Warm laminated brioche knotted with blood-orange marmalade and toasted vanilla bean glaze." },
+      { id: 2, title: "Hibiscus Rose Latte", sub: "Espresso & Tea · Floral", cat: "Coffee", price: 5.00, prep: "5 mins", cal: "140 kcal", desc: "Velvety steamed oat milk poured over double-shot espresso infused with botanical hibiscus syrup." },
+      { id: 3, title: "Yuzu Espresso Tonic", sub: "Espresso & Tea · Cold Bar", cat: "Coffee", price: 6.00, prep: "4 mins", cal: "95 kcal", desc: "Single-origin washed espresso floated over sparkling botanical tonic and fresh Japanese yuzu juice." },
+      { id: 4, title: "Earl Grey & Lemon Tea", sub: "Espresso & Tea · Loose Leaf", cat: "Coffee", price: 4.50, prep: "5 mins", cal: "15 kcal", desc: "Bergamot-scented black tea steeped to order with a wheel of Meyer lemon and raw blossom honey." },
+      { id: 5, title: "Blood Orange Ricotta Bowl", sub: "All-Day Brunch · Fresh", cat: "Brunch", price: 11.50, prep: "7 mins", cal: "410 kcal", desc: "Whipped house ricotta topped with segmented ruby blood oranges, pistachio dukkah, and sourdough toast." },
+      { id: 6, title: "Sunlit Conservatory Brunch", sub: "All-Day Brunch · For Two", cat: "Brunch", price: 16.00, prep: "10 mins", cal: "640 kcal", desc: "Soft-scrambled pasture eggs, herb-roasted tomatoes, citrus butter croissants, and two pour-over coffees." },
+      { id: 7, title: "Ruby Grapefruit Brulee", sub: "All-Day Brunch · Morning", cat: "Brunch", price: 7.50, prep: "6 mins", cal: "210 kcal", desc: "Caramelized raw cane sugar torched crisp over chilled pink grapefruit halves with fresh mint." },
+      { id: 8, title: "Chamomile Honey Financier", sub: "Pastry · Afternoon Sweet", cat: "Pastry", price: 5.00, prep: "3 mins", cal: "240 kcal", desc: "Brown-butter almond cake infused with wild chamomile blossoms and finished with citrus blossom icing." }
+    ];
+
+    // 3. STATE
+    let currentView = "gallery"; // gallery | page | list | ops
+    let activeItemIndex = 0;
+    let selectedTable = "Table 01";
+    let selectedTemp = "Chilled";
+    let selectedSize = "Regular";
+    let selectedSweet = "Standard";
+    let selectedServe = "Dine-In Ceramic";
+    let selectedQty = 1;
+    let bag = [];
+    let kitchenTickets = [
+      { id: "#104", table: "Table 02", status: "Preparing", time: "2m ago", total: 17.50, items: ["2× Yuzu Espresso Tonic", "1× Seville Orange Brioche"] },
+      { id: "#105", table: "Patio 05", status: "Ready", time: "Just now", total: 16.00, items: ["1× Sunlit Conservatory Brunch"] }
+    ];
+    let totalRevenue = 184.50;
+
+    // 4. DOM CROP HELPER
+    function applyDomCrop(el, idx) {
+      const c = getCrop(idx);
+      const rect = el.getBoundingClientRect();
+      const W = rect.width || el.offsetWidth || 180;
+      const H = rect.height || el.offsetHeight || 240;
+      const sx = W / c.w;
+      const sy = H / c.h;
+      el.style.backgroundImage = `url("${SHEET_URL}")`;
+      el.style.backgroundSize = `${1744 * sx}px ${2336 * sy}px`;
+      el.style.backgroundPosition = `${-c.x * sx}px ${-c.y * sy}px`;
+    }
+
+    function refreshAllDomCrops() {
+      document.querySelectorAll("[data-crop-idx]").forEach(el => {
+        applyDomCrop(el, Number(el.dataset.cropIdx));
+      });
+    }
+    window.addEventListener("resize", refreshAllDomCrops);
+
+    // 5. THREE.JS 3D CURVED GALLERY CORRIDOR
+    const wrap = document.getElementById("canvas-wrap");
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color("#FFF9EC");
+    scene.fog = new THREE.Fog("#FFF9EC", 10, 46);
+
+    const isSmall = () => window.matchMedia("(max-width: 819px), (orientation: portrait) and (max-width: 1100px), (orientation: landscape) and (max-height: 500px)").matches;
+    const isPortraitSmall = () => isSmall() && window.innerHeight > window.innerWidth;
+
+    const camera = new THREE.PerspectiveCamera(window.innerWidth >= window.innerHeight ? 56 : 70, window.innerWidth / window.innerHeight, 0.05, 100);
+    const renderer = new THREE.WebGLRenderer({ antialias: true });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    wrap.appendChild(renderer.domElement);
+
+    // Wall & Floor Gradient Textures
+    function makeVerticalGrad(stops) {
+      const cv = document.createElement("canvas");
+      cv.width = 4;
+      cv.height = 256;
+      const ctx = cv.getContext("2d");
+      const g = ctx.createLinearGradient(0, 0, 0, 256);
+      stops.forEach(([pos, col]) => g.addColorStop(pos, col));
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, 4, 256);
+      const tex = new THREE.CanvasTexture(cv);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    }
+
+    const outerTex = makeVerticalGrad([[0, "#F5EBD8"], [0.2, "#FBF3E3"], [0.6, "#FBF3E3"], [0.86, "#F8EDD9"], [1, "#EFDFC4"]]);
+    const innerTex = makeVerticalGrad([[0, "#F7EEDD"], [0.3, "#FFFAF0"], [0.8, "#FDF5E6"], [1, "#F1E1C6"]]);
+
+    const outerWall = new THREE.Mesh(
+      new THREE.CylinderGeometry(18, 18, 6.2, 160, 1, true),
+      new THREE.MeshBasicMaterial({ map: outerTex, side: THREE.BackSide })
+    );
+    outerWall.position.y = 3.1;
+    scene.add(outerWall);
+
+    const innerWall = new THREE.Mesh(
+      new THREE.CylinderGeometry(12.2, 12.2, 6.2, 120, 1, true),
+      new THREE.MeshBasicMaterial({ map: innerTex, side: THREE.FrontSide })
+    );
+    innerWall.position.y = 3.1;
+    scene.add(innerWall);
+
+    // Radial Floor Texture
+    const floorCv = document.createElement("canvas");
+    floorCv.width = 1024;
+    floorCv.height = 1024;
+    const fCtx = floorCv.getContext("2d");
+    const fg = fCtx.createRadialGradient(512, 512, 512 * (12.2 / 18), 512, 512, 512);
+    fg.addColorStop(0, "#EDD6B0");
+    fg.addColorStop(0.55, "#F3E1C3");
+    fg.addColorStop(1, "#EFDAB8");
+    fCtx.fillStyle = fg;
+    fCtx.fillRect(0, 0, 1024, 1024);
+    const floorTex = new THREE.CanvasTexture(floorCv);
+    floorTex.colorSpace = THREE.SRGBColorSpace;
+
+    const floorMesh = new THREE.Mesh(
+      new THREE.CircleGeometry(18, 160),
+      new THREE.MeshBasicMaterial({ map: floorTex })
+    );
+    floorMesh.rotation.x = -Math.PI / 2;
+    scene.add(floorMesh);
+
+    const ceilMesh = new THREE.Mesh(
+      new THREE.CircleGeometry(18, 160),
+      new THREE.MeshBasicMaterial({ color: "#FAF1E0", side: THREE.BackSide })
+    );
+    ceilMesh.rotation.x = -Math.PI / 2;
+    ceilMesh.position.y = 6.2;
+    scene.add(ceilMesh);
+
+    // Halo & Shadow Textures
+    function makeRadialAlpha(size, innerStop, colorStr) {
+      const cv = document.createElement("canvas");
+      cv.width = size;
+      cv.height = size;
+      const ctx = cv.getContext("2d");
+      const g = ctx.createRadialGradient(size / 2, size / 2, size * innerStop * 0.5, size / 2, size / 2, size * 0.5);
+      g.addColorStop(0, colorStr);
+      g.addColorStop(1, "rgba(255,255,255,0)");
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, size, size);
+      const tex = new THREE.CanvasTexture(cv);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    }
+
+    const haloTex = makeRadialAlpha(256, 0.35, "rgba(255,255,255,0.95)");
+    const shadowTex = makeRadialAlpha(256, 0.25, "rgba(120,90,50,0.28)");
+
+    const PW = 1.36;
+    const PH = 1.36 * (763 / 567);
+    const PY = 1.95;
+    const printMeshes = [];
+    const frameGroups = [];
+
+    function makeLabelTexture(item) {
+      const cv = document.createElement("canvas");
+      cv.width = 640;
+      cv.height = 260;
+      const ctx = cv.getContext("2d");
+      ctx.fillStyle = "#3A3550";
+      ctx.font = '500 50px "Newsreader", Georgia, serif';
+      ctx.fillText(item.title, 30, 82);
+      ctx.font = 'italic 400 44px "Newsreader", Georgia, serif';
+      ctx.fillText(item.sub, 30, 148);
+      ctx.fillStyle = "rgba(58,53,80,0.7)";
+      ctx.font = '400 30px "DM Mono", monospace';
+      ctx.fillText(`$${item.price.toFixed(2)} · ${item.prep.toUpperCase()}`, 30, 212);
+      const tex = new THREE.CanvasTexture(cv);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    }
+
+    const loader = new THREE.TextureLoader();
+    loader.setCrossOrigin("anonymous");
+
+    function buildRoomPrints(baseTex) {
+      baseTex.colorSpace = THREE.SRGBColorSpace;
+      const maxAniso = renderer.capabilities.getMaxAnisotropy();
+
+      const itemTextures = MENU_ITEMS.map((_, idx) => {
+        const c = getCrop(idx);
+        const t = baseTex.clone();
+        t.needsUpdate = true;
+        t.colorSpace = THREE.SRGBColorSpace;
+        t.anisotropy = maxAniso;
+        t.repeat.set(c.w / 1744, c.h / 2336);
+        t.offset.set(c.x / 1744, 1 - (c.y + c.h) / 2336);
+        return t;
+      });
+
+      const labelTextures = MENU_ITEMS.map(item => makeLabelTexture(item));
+
+      function createFrameGroup(itemIdx, wall, angle) {
+        const group = new THREE.Group();
+        const halo = new THREE.Mesh(
+          new THREE.PlaneGeometry(2.1 * PW, 1.75 * PH),
+          new THREE.MeshBasicMaterial({ map: haloTex, transparent: true, depthWrite: false })
+        );
+        halo.position.set(0, PY + 0.05, 0.005);
+        group.add(halo);
+
+        const shadow = new THREE.Mesh(
+          new THREE.PlaneGeometry(1.25 * PW, 1.18 * PH),
+          new THREE.MeshBasicMaterial({ map: shadowTex, transparent: true, depthWrite: false })
+        );
+        shadow.position.set(0.05, PY - 0.06, 0.01);
+        group.add(shadow);
+
+        const frame = new THREE.Mesh(
+          new THREE.BoxGeometry(PW + 0.07, PH + 0.07, 0.06),
+          new THREE.MeshBasicMaterial({ color: "#D3AA72" })
+        );
+        frame.position.set(0, PY, 0.045);
+        group.add(frame);
+
+        const plane = new THREE.Mesh(
+          new THREE.PlaneGeometry(PW, PH),
+          new THREE.MeshBasicMaterial({ map: itemTextures[itemIdx] })
+        );
+        plane.position.set(0, PY, 0.077);
+        plane.userData = { itemIdx, wall, angle };
+        group.add(plane);
+        printMeshes.push(plane);
+
+        const label = new THREE.Mesh(
+          new THREE.PlaneGeometry(0.92, 0.92 * (260 / 640)),
+          new THREE.MeshBasicMaterial({ map: labelTextures[itemIdx], transparent: true })
+        );
+        label.position.set(-PW / 2 + 0.46, PY - PH / 2 - 0.42, 0.02);
+        group.add(label);
+
+        if (wall === "outer") {
+          group.position.set(17.98 * Math.cos(angle), 0, 17.98 * Math.sin(angle));
+          group.lookAt(0, 0, 0);
+        } else {
+          group.position.set(12.22 * Math.cos(angle), 0, 12.22 * Math.sin(angle));
+          group.lookAt(24.44 * Math.cos(angle), 0, 24.44 * Math.sin(angle));
+        }
+        scene.add(group);
+        frameGroups.push(group);
+      }
+
+      // 36 Outer Prints
+      for (let s = 0; s < 36; s++) {
+        createFrameGroup(s % 9, "outer", (s * Math.PI * 2) / 36);
+      }
+      // 24 Inner Prints
+      for (let k = 0; k < 24; k++) {
+        createFrameGroup((k + 4) % 9, "inner", ((k + 0.5) * Math.PI * 2) / 24);
+      }
+    }
+
+    // 6. CAMERA POSE & INTERACTION
+    const getWalkOffset = () => (isPortraitSmall() ? 0.14 + 0.9 * ((Math.PI * 2) / 36) : 0.14);
+    const getWalkPose = () => isPortraitSmall()
+      ? { r: 15.4, yaw: -0.42, y: 1.90, pitch: -0.10 }
+      : { r: 15.6, yaw: -0.30, y: 1.92, pitch: -0.12 };
+
+    let th = getWalkOffset() + 0.16;
+    let targetTh = getWalkOffset();
+    let r = getWalkPose().r - 0.35;
+    let yaw = getWalkPose().yaw;
+    let y = getWalkPose().y;
+    let pitch = getWalkPose().pitch;
+
+    let focusedMesh = null;
+    let glide = null; // { start, dur, from, to, isFocus }
+    let introDone = false;
+    let introStart = 0;
+
+    function startFocusGlide(mesh) {
+      focusedMesh = mesh;
+      const isOuter = mesh.userData.wall === "outer";
+      let destTh = mesh.userData.angle;
+      while (destTh - th > Math.PI) destTh -= Math.PI * 2;
+      while (destTh - th < -Math.PI) destTh += Math.PI * 2;
+
+      const destR = isOuter ? (isPortraitSmall() ? 18 - 5.2 : 18 - 4.26) : (isPortraitSmall() ? 12.2 + 5.2 : 12.2 + 4.26);
+      const destYaw = isOuter ? Math.PI / 2 : -Math.PI / 2;
+      const destY = isPortraitSmall() ? PY - 1.05 : PY - 0.52;
+
+      glide = {
+        start: performance.now(),
+        dur: 950,
+        from: { th, r, yaw, y, pitch },
+        to: { th: destTh, r: destR, yaw: destYaw, y: destY, pitch: 0 },
+        isFocus: true
+      };
+      document.getElementById("hintLine1").textContent = "Click the dish card to customize";
+      document.getElementById("hintLine2").textContent = "Esc or scroll to step back";
+    }
+
+    function stepBackToWalk() {
+      if (!focusedMesh) return;
+      focusedMesh = null;
+      document.getElementById("hover-pill").style.opacity = "0";
+      const wp = getWalkPose();
+      targetTh = th + getWalkOffset();
+      glide = {
+        start: performance.now(),
+        dur: 950,
+        from: { th, r, yaw, y, pitch },
+        to: { th: targetTh, r: wp.r, yaw: wp.yaw, y: wp.y, pitch: wp.pitch },
+        isFocus: false
+      };
+      document.getElementById("hintLine1").textContent = "Scroll or drag to walk the café";
+      document.getElementById("hintLine2").textContent = "Click any specialty to inspect & order";
+    }
+
+    // Raycasting & Pointer Events
+    const raycaster = new THREE.Raycaster();
+    const pointer = new THREE.Vector2();
+    const galleryEl = document.getElementById("gallery");
+    const hoverPill = document.getElementById("hover-pill");
+
+    let isDown = false;
+    let moved = false;
+    let downX = 0;
+    let downY = 0;
+    let downTargetTh = 0;
+
+    galleryEl.addEventListener("pointerdown", e => {
+      if (currentView !== "gallery") return;
+      isDown = true;
+      moved = false;
+      downX = e.clientX;
+      downY = e.clientY;
+      downTargetTh = targetTh;
+      galleryEl.classList.add("grabbing");
+    });
+
+    window.addEventListener("pointermove", e => {
+      if (currentView !== "gallery") return;
+      pointer.x = (e.clientX / window.innerWidth) * 2 - 1;
+      pointer.y = -(e.clientY / window.innerHeight) * 2 + 1;
+
+      if (isDown) {
+        const dx = e.clientX - downX;
+        const dy = e.clientY - downY;
+        if (Math.hypot(dx, dy) > 6) {
+          moved = true;
+          if (focusedMesh) stepBackToWalk();
+          const sens = isSmall() ? 0.0042 : 0.0022;
+          const delta = Math.abs(dx) > Math.abs(dy) ? dx : dy;
+          targetTh = downTargetTh + delta * sens;
+        }
+        return;
+      }
+
+      raycaster.setFromCamera(pointer, camera);
+      const hits = raycaster.intersectObjects(printMeshes);
+      if (hits.length > 0) {
+        galleryEl.classList.add("pointer");
+        if (focusedMesh && hits[0].object === focusedMesh) {
+          hoverPill.style.left = `${e.clientX}px`;
+          hoverPill.style.top = `${e.clientY}px`;
+          hoverPill.style.opacity = "1";
+        } else {
+          hoverPill.style.opacity = "0";
+        }
+      } else {
+        galleryEl.classList.remove("pointer");
+        hoverPill.style.opacity = "0";
+      }
+    });
+
+    window.addEventListener("pointerup", e => {
+      if (!isDown) return;
+      isDown = false;
+      galleryEl.classList.remove("grabbing");
+      if (moved || currentView !== "gallery") return;
+
+      pointer.x = (e.clientX / window.innerWidth) * 2 - 1;
+      pointer.y = -(e.clientY / window.innerHeight) * 2 + 1;
+      raycaster.setFromCamera(pointer, camera);
+      const hits = raycaster.intersectObjects(printMeshes);
+
+      if (hits.length > 0) {
+        const hitMesh = hits[0].object;
+        if (focusedMesh === hitMesh) {
+          openDetailPage(hitMesh.userData.itemIdx, hitMesh);
+        } else {
+          startFocusGlide(hitMesh);
+        }
+      } else if (focusedMesh) {
+        stepBackToWalk();
+      }
+    });
+
+    galleryEl.addEventListener("wheel", e => {
+      if (currentView !== "gallery") return;
+      e.preventDefault();
+      if (focusedMesh) stepBackToWalk();
+      const dy = e.deltaMode === 1 ? e.deltaY * 33 : e.deltaY;
+      targetTh += -dy * 0.0016;
+    }, { passive: false });
+
+    function stepSlot(dir) {
+      if (focusedMesh) stepBackToWalk();
+      const STEP = (Math.PI * 2) / 36;
+      const D = getWalkOffset();
+      targetTh = (Math.round((targetTh - D) / STEP) - dir) * STEP + D;
+    }
+
+    document.getElementById("nextBtn").addEventListener("click", () => stepSlot(1));
+    document.getElementById("prevBtn").addEventListener("click", () => stepSlot(-1));
+
+    // Render Loop
+    let lastTime = performance.now();
+    function animate(now) {
+      requestAnimationFrame(animate);
+      const dt = Math.min(0.05, (now - lastTime) / 1000);
+      lastTime = now;
+
+      if (introDone && now - introStart < 1400 && !glide && !focusedMesh) {
+        const t = Math.min(1, (now - introStart) / 1400);
+        const ease = 1 - Math.pow(2, -10 * t);
+        const wp = getWalkPose();
+        th = (getWalkOffset() + 0.16) * (1 - ease) + targetTh * ease;
+        r = (wp.r - 0.35) * (1 - ease) + wp.r * ease;
+      } else if (glide) {
+        const t = Math.min(1, (now - glide.start) / glide.dur);
+        const e4 = 1 - Math.pow(1 - t, 4);
+        const e2 = 1 - Math.pow(1 - t, 2);
+        const e3 = 1 - Math.pow(1 - t, 3);
+        th = glide.from.th + (glide.to.th - glide.from.th) * e4;
+        yaw = glide.from.yaw + (glide.to.yaw - glide.from.yaw) * e2;
+        r = glide.from.r + (glide.to.r - glide.from.r) * e3;
+        y = glide.from.y + (glide.to.y - glide.from.y) * e3;
+        pitch = glide.from.pitch + (glide.to.pitch - glide.from.pitch) * e3;
+        if (t >= 1) {
+          targetTh = th;
+          glide = null;
+          if (focusedMesh && isSmall()) {
+            hoverPill.style.left = "50%";
+            hoverPill.style.top = "55%";
+            hoverPill.style.opacity = "1";
+          }
+        }
+      } else if (!focusedMesh) {
+        th += (targetTh - th) * (1 - Math.exp(-dt / 0.36));
+      }
+
+      const cx = r * Math.cos(th);
+      const cz = r * Math.sin(th);
+      camera.position.set(cx, y, cz);
+
+      const tx = Math.sin(th);
+      const tz = -Math.cos(th);
+      const nx = Math.cos(th);
+      const nz = Math.sin(th);
+      const dx = Math.cos(yaw) * tx + Math.sin(yaw) * nx;
+      const dz = Math.cos(yaw) * tz + Math.sin(yaw) * nz;
+      camera.lookAt(cx + dx, y + pitch, cz + dz);
+
+      renderer.render(scene, camera);
+    }
+
+    window.addEventListener("resize", () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.fov = window.innerWidth >= window.innerHeight ? 56 : 70;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    // 7. VIEW SWITCHING & DETAIL PAGE
+    function switchView(view) {
+      currentView = view;
+      hoverPill.style.opacity = "0";
+      const nav = document.getElementById("topnav");
+      const gui = document.getElementById("gui");
+      const page = document.getElementById("page");
+      const list = document.getElementById("list");
+      const ops = document.getElementById("ops");
+
+      nav.classList.toggle("solid", view !== "gallery");
+      gui.classList.toggle("hidden", view !== "gallery");
+      page.classList.toggle("open", view === "page");
+      list.classList.toggle("open", view === "list");
+      ops.classList.toggle("open", view === "ops");
+
+      document.getElementById("navGallery").classList.toggle("active", view === "gallery");
+      document.getElementById("navMenu").classList.toggle("active", view === "list");
+      document.getElementById("navOps").classList.toggle("active", view === "ops");
+
+      document.getElementById("toggleGallery").classList.toggle("active", view === "gallery");
+      document.getElementById("toggleList").classList.toggle("active", view === "list");
+      document.getElementById("toggleOps").classList.toggle("active", view === "ops");
+    }
+
+    function openDetailPage(idx, sourceMesh = null) {
+      activeItemIndex = idx;
+      const item = MENU_ITEMS[idx];
+      selectedQty = 1;
+      document.getElementById("qtyVal").textContent = "1";
+
+      document.getElementById("detailTitle").textContent = item.title;
+      document.getElementById("detailSub").textContent = item.sub;
+      document.getElementById("detailDesc").textContent = item.desc;
+      document.getElementById("detailPrep").textContent = `Prep: ${item.prep}`;
+      document.getElementById("detailCalories").textContent = `${item.cal} · Freshly Made`;
+
+      const artBox = document.getElementById("detailArt");
+      artBox.dataset.cropIdx = idx;
+      applyDomCrop(artBox, idx);
+
+      // Option Chips
+      renderOptionChips("optTempChips", ["Chilled", "Warm", "Extra Hot"], selectedTemp, val => {
+        selectedTemp = val;
+        document.getElementById("optTempVal").textContent = val;
+      });
+      renderOptionChips("optSizeChips", ["Regular", "Large (+$1.50)", "Sharing (+$3.00)"], selectedSize, val => {
+        selectedSize = val;
+        document.getElementById("optSizeVal").textContent = val;
+        updateDetailPrice();
+      });
+      renderOptionChips("optSweetChips", ["Standard", "Less Sweet", "Oat Milk"], selectedSweet, val => {
+        selectedSweet = val;
+        document.getElementById("optSweetVal").textContent = val;
+      });
+
+      // Serving Style Thumbnail Chips
+      const serveWrap = document.getElementById("optServeChips");
+      serveWrap.innerHTML = "";
+      [
+        { label: "Dine-In Ceramic", border: "none" },
+        { label: "Eco Kraft Box", border: "3px solid #C99A63" },
+        { label: "Gift Ribbon Box", border: "3px solid #3A3550" }
+      ].forEach(opt => {
+        const btn = document.createElement("button");
+        btn.className = `thumb-chip ${selectedServe === opt.label ? "selected" : ""}`;
+        btn.innerHTML = `<div class="mini-swatch" data-crop-idx="${idx}" style="border:${opt.border}"></div><span>${opt.label}</span>`;
+        btn.onclick = () => {
+          selectedServe = opt.label;
+          document.getElementById("optServeVal").textContent = opt.label;
+          serveWrap.querySelectorAll(".thumb-chip").forEach(c => c.classList.remove("selected"));
+          btn.classList.add("selected");
+        };
+        serveWrap.appendChild(btn);
+        applyDomCrop(btn.querySelector(".mini-swatch"), idx);
+      });
+
+      updateDetailPrice();
+
+      // Related 4 items
+      const relGrid = document.getElementById("relatedGrid");
+      relGrid.innerHTML = "";
+      for (let offset = 0; offset < 4; offset++) {
+        const rIdx = (idx + offset) % 9;
+        relGrid.appendChild(buildMenuCard(rIdx));
+      }
+
+      // Flyer animation if opened from 3D mesh
+      const detailContent = document.getElementById("detailContent");
+      detailContent.style.opacity = "0";
+      switchView("page");
+      document.getElementById("page").scrollTo({ top: 0 });
+      refreshAllDomCrops();
+
+      if (sourceMesh) {
+        artBox.style.opacity = "0";
+        const flyer = document.createElement("div");
+        flyer.style.position = "fixed";
+        flyer.style.zIndex = "50";
+        flyer.style.pointerEvents = "none";
+        const targetRect = artBox.getBoundingClientRect();
+        flyer.style.left = `${window.innerWidth * 0.35}px`;
+        flyer.style.top = `${window.innerHeight * 0.25}px`;
+        flyer.style.width = `${targetRect.width * 0.7}px`;
+        flyer.style.height = `${targetRect.height * 0.7}px`;
+        document.body.appendChild(flyer);
+        applyDomCrop(flyer, idx);
+
+        flyer.animate([
+          { left: `${window.innerWidth * 0.35}px`, top: `${window.innerHeight * 0.25}px`, width: `${targetRect.width * 0.7}px`, height: `${targetRect.height * 0.7}px` },
+          { left: `${targetRect.left}px`, top: `${targetRect.top}px`, width: `${targetRect.width}px`, height: `${targetRect.height}px` }
+        ], { duration: 300, easing: "cubic-bezier(.25,.75,.25,1)" }).onfinish = () => {
+          artBox.style.opacity = "1";
+          flyer.remove();
+        };
+      } else {
+        artBox.style.opacity = "1";
+      }
+
+      setTimeout(() => {
+        detailContent.style.opacity = "1";
+      }, 450);
+    }
+
+    function getComputedItemPrice() {
+      const base = MENU_ITEMS[activeItemIndex].price;
+      const extra = selectedSize.includes("1.50") ? 1.5 : selectedSize.includes("3.00") ? 3.0 : 0;
+      return base + extra;
+    }
+
+    function updateDetailPrice() {
+      document.getElementById("detailPrice").textContent = `$ ${getComputedItemPrice().toFixed(2)}`;
+    }
+
+    function renderOptionChips(containerId, options, currentVal, onSelect) {
+      const wrap = document.getElementById(containerId);
+      wrap.innerHTML = "";
+      options.forEach(opt => {
+        const btn = document.createElement("button");
+        btn.className = `chip ${opt === currentVal ? "selected" : ""}`;
+        btn.textContent = opt;
+        btn.onclick = () => {
+          wrap.querySelectorAll(".chip").forEach(c => c.classList.remove("selected"));
+          btn.classList.add("selected");
+          onSelect(opt);
+        };
+        wrap.appendChild(btn);
+      });
+    }
+
+    function buildMenuCard(idx) {
+      const item = MENU_ITEMS[idx];
+      const card = document.createElement("div");
+      card.className = "menu-card";
+      card.innerHTML = `
+        <div class="menu-card-img" data-crop-idx="${idx}"></div>
+        <div class="menu-card-title">${item.title}</div>
+        <div class="menu-card-sub">${item.sub}</div>
+        <div class="menu-card-price">$${item.price.toFixed(2)}</div>
+      `;
+      card.onclick = () => openDetailPage(idx);
+      setTimeout(() => applyDomCrop(card.querySelector(".menu-card-img"), idx), 0);
+      return card;
+    }
+
+    // 8. FULL MENU LIST & SEARCH
+    function renderFullMenu(filterCat = "All", query = "") {
+      const grid = document.getElementById("allMenuGrid");
+      grid.innerHTML = "";
+      MENU_ITEMS.filter(item => {
+        const matchCat = filterCat === "All" || item.cat === filterCat;
+        const matchQ = !query || item.title.toLowerCase().includes(query) || item.desc.toLowerCase().includes(query);
+        return matchCat && matchQ;
+      }).forEach(item => {
+        grid.appendChild(buildMenuCard(item.id));
+      });
+    }
+
+    document.getElementById("categoryFilters").addEventListener("click", e => {
+      if (!e.target.dataset.cat) return;
+      document.querySelectorAll("#categoryFilters .chip").forEach(c => c.classList.remove("selected"));
+      e.target.classList.add("selected");
+      renderFullMenu(e.target.dataset.cat, document.getElementById("searchInput").value.trim().toLowerCase());
+    });
+
+    document.getElementById("searchInput").addEventListener("input", e => {
+      const q = e.target.value.trim().toLowerCase();
+      if (currentView !== "list") switchView("list");
+      renderFullMenu("All", q);
+    });
+
+    // 9. ORDER TRAY DRAWER & KITCHEN POS
+    function renderBag() {
+      const container = document.getElementById("drawerItems");
+      const badge = document.getElementById("bagBadge");
+      const totalItems = bag.reduce((s, x) => s + x.qty, 0);
+      badge.textContent = totalItems;
+      badge.classList.toggle("show", totalItems > 0);
+      document.getElementById("drawerTitle").textContent = `${selectedTable.toUpperCase()} ORDER`;
+
+      if (bag.length === 0) {
+        container.innerHTML = `<p style="font-family:var(--font-mono);text-align:center;margin-top:110px;color:var(--ink-60);">YOUR TABLE TRAY IS EMPTY</p>`;
+        document.getElementById("bagSubtotal").textContent = "$0.00";
+        return;
+      }
+
+      container.innerHTML = "";
+      let sub = 0;
+      bag.forEach((line, i) => {
+        sub += line.unitPrice * line.qty;
+        const row = document.createElement("div");
+        row.className = "bag-row";
+        row.innerHTML = `
+          <div class="bag-thumb" data-crop-idx="${line.idx}"></div>
+          <div class="bag-info">
+            <div style="font-weight:500;">${line.title}</div>
+            <div style="font-style:italic;font-size:13px;color:var(--ink-60);">${line.meta}</div>
+            <div class="bag-controls">
+              <div>
+                <button data-act="dec" data-i="${i}">−</button>
+                <span style="margin:0 8px;">${line.qty}</span>
+                <button data-act="inc" data-i="${i}">+</button>
+              </div>
+              <span>$${(line.unitPrice * line.qty).toFixed(2)}</span>
+            </div>
+          </div>
+        `;
+        container.appendChild(row);
+        applyDomCrop(row.querySelector(".bag-thumb"), line.idx);
+      });
+      document.getElementById("bagSubtotal").textContent = `$${sub.toFixed(2)}`;
+    }
+
+    document.getElementById("drawerItems").addEventListener("click", e => {
+      const i = Number(e.target.dataset.i);
+      if (e.target.dataset.act === "inc") bag[i].qty++;
+      if (e.target.dataset.act === "dec") {
+        bag[i].qty--;
+        if (bag[i].qty <= 0) bag.splice(i, 1);
+      }
+      renderBag();
+    });
+
+    document.getElementById("qtyMinus").onclick = () => {
+      if (selectedQty > 1) selectedQty--;
+      document.getElementById("qtyVal").textContent = selectedQty;
+    };
+    document.getElementById("qtyPlus").onclick = () => {
+      if (selectedQty < 9) selectedQty++;
+      document.getElementById("qtyVal").textContent = selectedQty;
+    };
+
+    document.getElementById("addToTrayBtn").onclick = () => {
+      const item = MENU_ITEMS[activeItemIndex];
+      const meta = `${selectedTemp} · ${selectedSize.split(" ")[0]} · ${selectedSweet}`;
+      const unitPrice = getComputedItemPrice();
+      const existing = bag.find(b => b.idx === item.id && b.meta === meta);
+      if (existing) {
+        existing.qty += selectedQty;
+      } else {
+        bag.push({ idx: item.id, title: item.title, meta, unitPrice, qty: selectedQty });
+      }
+      renderBag();
+      document.getElementById("drawer").classList.add("open");
+    };
+
+    document.getElementById("sendToKitchenBtn").onclick = () => {
+      if (bag.length === 0) return;
+      const ticketTotal = bag.reduce((s, x) => s + x.unitPrice * x.qty, 0);
+      totalRevenue += ticketTotal;
+      kitchenTickets.unshift({
+        id: `#${106 + kitchenTickets.length}`,
+        table: selectedTable,
+        status: "Preparing",
+        time: "Just now",
+        total: ticketTotal,
+        items: bag.map(b => `${b.qty}× ${b.title} (${b.meta})`)
+      });
+      bag = [];
+      renderBag();
+      document.getElementById("drawer").classList.remove("open");
+      renderOpsDashboard();
+      showToast(`Order sent to Kitchen KDS for ${selectedTable}!`);
+    };
+
+    function renderOpsDashboard() {
+      document.getElementById("kpiRevenue").textContent = `$${totalRevenue.toFixed(2)}`;
+      const activeCount = kitchenTickets.filter(t => t.status !== "Served").length;
+      document.getElementById("kpiActive").textContent = activeCount;
+
+      const occupiedSet = new Set(kitchenTickets.filter(t => t.status !== "Served").map(t => t.table));
+      document.getElementById("kpiTables").textContent = `${occupiedSet.size} / 6`;
+
+      const kds = document.getElementById("kdsQueue");
+      kds.innerHTML = "";
+      kitchenTickets.forEach((tk, idx) => {
+        const div = document.createElement("div");
+        div.className = "ticket-card";
+        div.innerHTML = `
+          <div class="ticket-head">
+            <strong>${tk.id} · ${tk.table} (${tk.time})</strong>
+            <span class="status-pill ${tk.status === "Ready" ? "ready" : ""}">${tk.status}</span>
+          </div>
+          <div style="font-size:14px;margin-bottom:10px;">${tk.items.join(" • ")}</div>
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <span style="font-family:var(--font-mono);font-size:12px;">$${tk.total.toFixed(2)}</span>
+            <button class="chip" data-tk="${idx}">${tk.status === "Preparing" ? "Mark Ready ✓" : "Complete & Clear"}</button>
+          </div>
+        `;
+        div.querySelector("button").onclick = () => {
+          if (tk.status === "Preparing") {
+            tk.status = "Ready";
+          } else {
+            kitchenTickets.splice(idx, 1);
+          }
+          renderOpsDashboard();
+        };
+        kds.appendChild(div);
+      });
+
+      const floor = document.getElementById("floorTables");
+      floor.innerHTML = "";
+      ["Table 01", "Table 02", "Table 03", "Table 04", "Patio 05", "Takeaway"].forEach(tbl => {
+        const occ = occupiedSet.has(tbl);
+        const tile = document.createElement("button");
+        tile.className = `table-tile ${occ ? "occupied" : "free"}`;
+        tile.innerHTML = `
+          <div style="font-family:var(--font-mono);font-size:12px;font-weight:500;">${tbl}</div>
+          <div style="font-size:12px;margin-top:4px;">${occ ? "Active Order" : "Available"}</div>
+        `;
+        tile.onclick = () => {
+          selectedTable = tbl;
+          document.getElementById("tableSelector").value = tbl;
+          showToast(`Switched active ordering to ${tbl}`);
+        };
+        floor.appendChild(tile);
+      });
+    }
+
+    document.getElementById("seedDemoOrderBtn").onclick = () => {
+      totalRevenue += 14.00;
+      kitchenTickets.unshift({
+        id: `#${106 + kitchenTickets.length}`,
+        table: "Table 03",
+        status: "Preparing",
+        time: "Just now",
+        total: 14.00,
+        items: ["1× Amalfi Lemon Tart", "1× Ruby Grapefruit Brulee"]
+      });
+      renderOpsDashboard();
+      showToast("Simulated walk-in order added to Table 03");
+    };
+
+    function showToast(msg) {
+      const t = document.getElementById("toast");
+      t.textContent = msg;
+      t.classList.add("show");
+      setTimeout(() => t.classList.remove("show"), 2600);
+    }
+
+    // Accordion & Global Controls
+    document.querySelectorAll(".acc-head").forEach(btn => {
+      btn.onclick = () => btn.parentElement.classList.toggle("open");
+    });
+
+    document.getElementById("tableSelector").onchange = e => {
+      selectedTable = e.target.value;
+      renderBag();
+    };
+
+    document.getElementById("openBagBtn").onclick = () => document.getElementById("drawer").classList.add("open");
+    document.getElementById("closeDrawerBtn").onclick = () => document.getElementById("drawer").classList.remove("open");
+
+    const goGallery = () => switchView("gallery");
+    const goMenu = () => { renderFullMenu(); switchView("list"); };
+    const goOps = () => { renderOpsDashboard(); switchView("ops"); };
+
+    document.getElementById("logoBtn").onclick = goGallery;
+    document.getElementById("navGallery").onclick = goGallery;
+    document.getElementById("toggleGallery").onclick = goGallery;
+    document.getElementById("backToGalleryLink").onclick = goGallery;
+
+    document.getElementById("navMenu").onclick = goMenu;
+    document.getElementById("toggleList").onclick = goMenu;
+    document.getElementById("enterMenuBtn").onclick = goMenu;
+
+    document.getElementById("navOps").onclick = goOps;
+    document.getElementById("toggleOps").onclick = goOps;
+
+    window.addEventListener("keydown", e => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        document.getElementById("searchInput").focus();
+      }
+      if (e.key === "Escape") {
+        if (document.getElementById("drawer").classList.contains("open")) {
+          document.getElementById("drawer").classList.remove("open");
+        } else if (currentView !== "gallery") {
+          goGallery();
+        } else if (focusedMesh) {
+          stepBackToWalk();
+        }
+      }
+      if (currentView === "gallery" && document.activeElement.tagName !== "INPUT") {
+        if (e.key === "ArrowRight" || e.key === "ArrowDown") stepSlot(1);
+        if (e.key === "ArrowLeft" || e.key === "ArrowUp") stepSlot(-1);
+      }
+    });
+
+    // 10. BOOT SEQUENCE
+    function startEntrance() {
+      if (introDone) return;
+      introDone = true;
+      introStart = performance.now();
+      document.getElementById("veil").style.opacity = "0";
+      renderBag();
+      renderFullMenu();
+      renderOpsDashboard();
+      requestAnimationFrame(animate);
+    }
+
+    loader.load(SHEET_URL, tex => {
+      buildRoomPrints(tex);
+      document.fonts.ready.then(startEntrance);
+    }, undefined, () => {
+      document.fonts.ready.then(startEntrance);
+    });
+
+    setTimeout(startEntrance, 4000);
+  </script>
+</body>
+</html>
